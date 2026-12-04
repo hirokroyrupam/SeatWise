@@ -12,3 +12,8 @@ public record RegistrationResponse(
     RegistrationStatus status,
     LocalDateTime registeredAt
 ) {}
+    String email,
+    RegistrationStatus status,
+    LocalDateTime registeredAt
+) {
+}
