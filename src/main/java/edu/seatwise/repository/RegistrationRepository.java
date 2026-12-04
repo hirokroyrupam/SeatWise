@@ -20,7 +20,9 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
     Optional<Registration> findByIdForUpdate(@Param("registrationId") Long registrationId);
 
     boolean existsByEvent_IdAndNormalizedEmail(Long eventId, String normalizedEmail);
+
     long countByEvent_IdAndStatus(Long eventId, RegistrationStatus status);
+
     List<Registration> findByEvent_IdOrderByRegisteredAtAscIdAsc(Long eventId);
 
     Optional<Registration> findFirstByEvent_IdAndStatusOrderByRegisteredAtAscIdAsc(
