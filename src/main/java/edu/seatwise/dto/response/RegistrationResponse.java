@@ -8,6 +8,10 @@ public record RegistrationResponse(
     Long id,
     Long eventId,
     String attendeeName,
+    String normalizedEmail,
+    RegistrationStatus status,
+    LocalDateTime registeredAt
+) {}
     String email,
     RegistrationStatus status,
     LocalDateTime registeredAt

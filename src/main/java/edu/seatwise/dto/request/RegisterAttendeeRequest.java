@@ -10,11 +10,14 @@ public record RegisterAttendeeRequest(
     String attendeeName,
 
     @NotBlank(message = "Email is required")
+    @Email(message = "Email must be valid")
     @Email(message = "Email format is invalid")
     @Size(max = 254, message = "Email cannot exceed 254 characters")
     String email
 ) {
     public RegisterAttendeeRequest {
+        if (attendeeName != null) attendeeName = attendeeName.trim();
+        if (email != null) email = email.trim();
         if (attendeeName != null) {
             attendeeName = attendeeName.trim();
         }
