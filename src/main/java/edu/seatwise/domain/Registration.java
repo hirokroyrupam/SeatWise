@@ -48,7 +48,8 @@ public class Registration {
     @Column(name = "cancelled_at")
     private LocalDateTime cancelledAt;
 
-    protected Registration() {}
+    protected Registration() {
+    }
 
     public Registration(CampusEvent event, String attendeeName, String normalizedEmail,
                         RegistrationStatus status, LocalDateTime registeredAt) {
@@ -71,11 +72,31 @@ public class Registration {
         this.status = RegistrationStatus.CONFIRMED;
     }
 
-    public Long getId() { return id; }
-    public CampusEvent getEvent() { return event; }
-    public String getAttendeeName() { return attendeeName; }
-    public String getNormalizedEmail() { return normalizedEmail; }
-    public RegistrationStatus getStatus() { return status; }
-    public LocalDateTime getRegisteredAt() { return registeredAt; }
-    public LocalDateTime getCancelledAt() { return cancelledAt; }
+    public Long getId() {
+        return id;
+    }
+
+    public CampusEvent getEvent() {
+        return event;
+    }
+
+    public String getAttendeeName() {
+        return attendeeName;
+    }
+
+    public String getNormalizedEmail() {
+        return normalizedEmail;
+    }
+
+    public RegistrationStatus getStatus() {
+        return status;
+    }
+
+    public LocalDateTime getRegisteredAt() {
+        return registeredAt;
+    }
+
+    public LocalDateTime getCancelledAt() {
+        return cancelledAt;
+    }
 }

@@ -1,0 +1,7 @@
+capacity,expectedHttpStatus
+0,400
+1,201
+2,201
+999,201
+1000,201
+1001,400
