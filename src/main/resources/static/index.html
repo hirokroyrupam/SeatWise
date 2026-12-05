@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SeatWise | Campus Events</title>
+  <style>
+    :root { font-family: Inter, Segoe UI, Arial, sans-serif; color: #172033; background: #f4f6fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #172b4d; color: white; padding: 25px max(22px, calc((100% - 1050px)/2)); }
+    header h1 { margin: 0 0 5px; letter-spacing: .2px; }
+    header p { margin: 0; color: #cbd6e8; }
+    main { max-width: 1050px; margin: 28px auto; padding: 0 18px 50px; }
+    .layout { display: grid; grid-template-columns: 330px 1fr; gap: 22px; align-items: start; }
+    .panel, .event { background: white; border: 1px solid #e1e6ef; border-radius: 12px; padding: 20px; box-shadow: 0 5px 20px #1c2d4a0a; }
+    h2 { font-size: 18px; margin: 0 0 15px; }
+    label { display: block; font-size: 13px; font-weight: 650; margin: 12px 0 6px; }
+    input, textarea { width: 100%; padding: 10px 11px; border: 1px solid #cbd3df; border-radius: 7px; font: inherit; }
+    textarea { resize: vertical; min-height: 70px; }
+    button { border: 0; border-radius: 7px; background: #2456a6; color: white; padding: 10px 13px; cursor: pointer; font-weight: 650; }
+    button.secondary { background: #e9eef7; color: #243b60; }
+    button.danger { background: #a83242; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .primary { width: 100%; margin-top: 15px; }
+    .event-list { display: grid; gap: 14px; }
+    .event h3 { margin: 0 0 7px; }
+    .muted { color: #63718a; font-size: 13px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0; font-size: 13px; color: #46536b; }
+    .pill { display: inline-block; border-radius: 99px; padding: 4px 9px; background: #eaf1fc; color: #244f8e; font-size: 12px; font-weight: 700; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+    .inline-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 12px; }
+    .inline-form input { min-width: 0; }
+    .notice { padding: 11px 13px; border-radius: 8px; margin-bottom: 16px; display: none; }
+    .notice.ok { display: block; background: #e8f7ee; color: #176338; }
+    .notice.error { display: block; background: #fff0f0; color: #8b2430; }
+    .registrations { margin-top: 14px; border-top: 1px solid #e9edf3; padding-top: 12px; }
+    .registration-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 13px; border-bottom: 1px solid #f0f2f6; }
+    .registration-row:last-child { border-bottom: 0; }
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .inline-form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>SeatWise</h1>
+  <p>Campus event registration, live seat availability and waitlists</p>
+</header>
+<main>
+  <div id="notice" class="notice"></div>
+  <div class="layout">
+    <section class="panel">
+      <h2>Create an event</h2>
+      <form id="event-form">
+        <label for="title">Event title</label>
+        <input id="title" minlength="3" maxlength="80" required placeholder="e.g. Tech Career Day">
+        <label for="description">Description</label>
+        <textarea id="description" maxlength="500" placeholder="A short event description"></textarea>
+        <label for="startsAt">Date and time</label>
+        <input id="startsAt" type="datetime-local" required>
+        <label for="capacity">Seat capacity (1–1000)</label>
+        <input id="capacity" type="number" min="1" max="1000" value="30" required>
+        <button class="primary" type="submit">Create event</button>
+      </form>
+      <p class="muted">Demo note: this classroom build has no login or organizer authorization.</p>
+    </section>
+    <section>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 14px;gap:10px">
+        <h2 style="margin:0">Upcoming events</h2>
+        <button class="secondary" id="refresh">Refresh</button>
+      </div>
+      <div id="events" class="event-list"></div>
+    </section>
+  </div>
+</main>
+<script>
+  const eventsNode = document.getElementById('events');
+  const noticeNode = document.getElementById('notice');
+  const api = '/api';
+
+  function showNotice(message, isError = false) {
+    noticeNode.textContent = message;
+    noticeNode.className = `notice ${isError ? 'error' : 'ok'}`;
+  }
+
+  async function request(path, options = {}) {
+    const response = await fetch(`${api}${path}`, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options
+    });
+    const body = response.status === 204 ? null : await response.json().catch(() => null);
+    if (!response.ok) throw new Error(body?.message || `Request failed (${response.status})`);
+    return body;
+  }
+
+  function dateText(value) {
+    return new Date(value).toLocaleString();
+  }
+
+  async function loadEvents() {
+    try {
+      const events = await request('/events');
+      eventsNode.replaceChildren();
+      if (!events.length) {
+        eventsNode.textContent = 'No events yet. Create the first event using the form.';
+        return;
+      }
+      events.forEach(event => eventsNode.appendChild(renderEvent(event)));
+    } catch (error) {
+      showNotice(error.message, true);
+    }
+  }
+
+  function renderEvent(event) {
+    const card = document.createElement('article');
+    card.className = 'event';
+    const heading = document.createElement('h3');
+    heading.textContent = event.title;
+    const description = document.createElement('p');
+    description.className = 'muted';
+    description.textContent = event.description || 'No description provided.';
+    const status = document.createElement('span');
+    status.className = 'pill';
+    status.textContent = event.status;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = `${dateText(event.startsAt)} · ${event.confirmedCount}/${event.capacity} confirmed · ${event.seatsRemaining} seats left · ${event.waitlistCount} waitlisted`;
+    card.append(heading, description, status, meta);
+
+    if (event.status === 'OPEN') {
+      const form = document.createElement('form');
+      form.className = 'inline-form';
+      const name = document.createElement('input');
+      name.placeholder = 'Attendee name';
+      name.required = true;
+      name.minLength = 2;
+      name.maxLength = 60;
+      const email = document.createElement('input');
+      email.placeholder = 'Email address';
+      email.type = 'email';
+      email.required = true;
+      const submit = document.createElement('button');
+      submit.textContent = 'Register';
+      form.append(name, email, submit);
+      form.addEventListener('submit', async eventSubmit => {
+        eventSubmit.preventDefault();
+        try {
+          const result = await request(`/events/${event.id}/registrations`, {
+            method: 'POST', body: JSON.stringify({ attendeeName: name.value, email: email.value })
+          });
+          showNotice(`Registration ${result.status.toLowerCase()} for ${result.attendeeName}.`);
+          await loadEvents();
+        } catch (error) { showNotice(error.message, true); }
+      });
+      card.appendChild(form);
+
+      const closeButton = document.createElement('button');
+      closeButton.className = 'secondary';
+      closeButton.textContent = 'Close registration';
+      closeButton.addEventListener('click', async () => {
+        try {
+          await request(`/events/${event.id}/close`, { method: 'PATCH' });
+          showNotice('Event registration closed.');
+          await loadEvents();
+        } catch (error) { showNotice(error.message, true); }
+      });
+      const cancelEventButton = document.createElement('button');
+      cancelEventButton.className = 'danger';
+      cancelEventButton.textContent = 'Cancel event';
+      cancelEventButton.addEventListener('click', async () => {
+        if (!window.confirm('Cancel this event? Existing registrations will remain in its history.')) return;
+        try {
+          await request(`/events/${event.id}/cancel`, { method: 'PATCH' });
+          showNotice('Event cancelled. Existing registrations remain in the event history.');
+          await loadEvents();
+        } catch (error) { showNotice(error.message, true); }
+      });
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      actions.append(closeButton, cancelEventButton);
+      card.appendChild(actions);
+    }
+
+    const listButton = document.createElement('button');
+    listButton.className = 'secondary';
+    listButton.textContent = 'Show registrations';
+    const registrations = document.createElement('div');
+    registrations.className = 'registrations';
+    registrations.hidden = true;
+    listButton.addEventListener('click', async () => {
+      registrations.hidden = !registrations.hidden;
+      if (!registrations.hidden) {
+        try {
+          const people = await request(`/events/${event.id}/registrations`);
+          registrations.replaceChildren();
+          if (!people.length) registrations.textContent = 'No registrations yet.';
+          people.forEach(person => {
+            const row = document.createElement('div');
+            row.className = 'registration-row';
+            const label = document.createElement('span');
+            label.textContent = `${person.attendeeName} (${person.status})`;
+            row.appendChild(label);
+            if (person.status !== 'CANCELLED') {
+              const cancel = document.createElement('button');
+              cancel.className = 'danger';
+              cancel.textContent = 'Cancel';
+              cancel.addEventListener('click', async () => {
+                try {
+                  await request(`/registrations/${person.id}`, { method: 'DELETE' });
+                  showNotice('Registration cancelled.');
+                  await loadEvents();
+                } catch (error) { showNotice(error.message, true); }
+              });
+              row.appendChild(cancel);
+            }
+            registrations.appendChild(row);
+          });
+        } catch (error) { showNotice(error.message, true); }
+      }
+    });
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.appendChild(listButton);
+    card.append(actions, registrations);
+    return card;
+  }
+
+  document.getElementById('event-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const payload = {
+      title: document.getElementById('title').value,
+      description: document.getElementById('description').value,
+      startsAt: document.getElementById('startsAt').value,
+      capacity: Number(document.getElementById('capacity').value)
+    };
+    try {
+      await request('/events', { method: 'POST', body: JSON.stringify(payload) });
+      showNotice('Event created successfully.');
+      event.target.reset();
+      document.getElementById('capacity').value = 30;
+      await loadEvents();
+    } catch (error) { showNotice(error.message, true); }
+  });
+
+  document.getElementById('refresh').addEventListener('click', loadEvents);
+  loadEvents();
+</script>
+</body>
+</html>
