@@ -6,7 +6,3 @@ public record CancellationResponse(
     String message
 ) {
 }
-    Long registrationId,
-    Long promotedRegistrationId,
-    String message
-) {}

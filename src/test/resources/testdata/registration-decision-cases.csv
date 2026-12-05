@@ -1,0 +1,6 @@
+
+eventOpen,duplicate,confirmedCount,capacity,expectedStatus
+true,false,0,1,CONFIRMED
+true,false,1,1,WAITLISTED
+true,false,0,1000,CONFIRMED
+true,false,1000,1000,WAITLISTED
